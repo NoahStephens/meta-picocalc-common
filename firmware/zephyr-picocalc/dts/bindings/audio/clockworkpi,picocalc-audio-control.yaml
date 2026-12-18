@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: Apache-2.0
+description: PicoCalc analog audio outputs and STM32 control signals
+compatible: "clockworkpi,picocalc-audio-control"
+include: base.yaml
+
+properties:
+  auto-mute:
+    type: boolean
+    description: Mute both amplifiers when HP_DET is asserted
+  enable-gpios:
+    type: phandle-array
+    required: true
+    description: Shared PA_EN for both AW8010 amplifiers
+  detect-gpios:
+    type: phandle-array
+    required: true
+    description: HP_DET asserted when the headphone plug is inserted
+  audio-supply:
+    type: phandle
+    required: true
+    description: Supply for the PWM buffer and headphone detection pull-up
+  amp-supply:
+    type: phandle
+    required: true
+    description: Switched host supply powering both amplifiers
+
+child-binding:
+  description: Physical output connected to the analog volume control
+  properties:
+    channel:
+      type: string
+      required: true
+      enum: ["left", "right", "stereo"]

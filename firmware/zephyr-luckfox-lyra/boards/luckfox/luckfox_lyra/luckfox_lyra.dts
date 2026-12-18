@@ -1,0 +1,7 @@
+/dts-v1/;
+#include <rk3506-m0.dtsi>
+
+/ {
+	model = "luckfox_lyra RK3506G2 Cortex-M0";
+	compatible = "luckfox,lyra-m0";
+};

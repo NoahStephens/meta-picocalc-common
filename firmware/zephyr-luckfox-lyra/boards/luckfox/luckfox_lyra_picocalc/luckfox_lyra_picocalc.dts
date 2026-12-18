@@ -1,0 +1,16 @@
+/dts-v1/;
+#include <rk3506-m0.dtsi>
+
+/ {
+	model = "luckfox_lyra_picocalc RK3506G2 Cortex-M0";
+	compatible = "luckfox,lyra-m0";
+};
+
+/ {
+	pico_header: connector {
+		compatible = "rockchip,linux-owned-header";
+		gpio-controller;
+		#gpio-cells = <2>;
+		status = "disabled";
+	};
+};

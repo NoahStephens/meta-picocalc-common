@@ -1,0 +1,109 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <zephyr/dt-bindings/gpio/gpio.h>
+#include <zephyr/dt-bindings/i2c/i2c.h>
+
+/* A host DTS may define any subset of these macros to native bus labels. */
+/ {
+	picocalc_audio: pwm-audio {
+		compatible = "clockworkpi,picocalc-pwm-audio";
+		left-gpios = <&pico_header 26 GPIO_ACTIVE_HIGH>;
+		right-gpios = <&pico_header 27 GPIO_ACTIVE_HIGH>;
+	};
+
+	/* U301 uses a dedicated bus. The host chooses the SPI/QSPI peripheral. */
+	picocalc_psram: psram {
+		compatible = "clockworkpi,picocalc-psram";
+		size = <DT_SIZE_M(8)>;
+		cs-gpios = <&pico_header 20 GPIO_ACTIVE_LOW>;
+		clk-gpios = <&pico_header 21 GPIO_ACTIVE_HIGH>;
+		sio-gpios = <&pico_header 2 GPIO_ACTIVE_HIGH>,
+			    <&pico_header 3 GPIO_ACTIVE_HIGH>,
+			    <&pico_header 4 GPIO_ACTIVE_HIGH>,
+			    <&pico_header 5 GPIO_ACTIVE_HIGH>;
+	};
+
+#ifndef PICOCALC_I2C
+#define PICOCALC_I2C picocalc_gpio_i2c
+	picocalc_gpio_i2c: picocalc-i2c {
+		compatible = "gpio-i2c";
+		#address-cells = <1>;
+		#size-cells = <0>;
+		sda-gpios = <&pico_header 6 GPIO_OPEN_DRAIN>;
+		scl-gpios = <&pico_header 7 GPIO_OPEN_DRAIN>;
+	};
+#endif
+
+#ifndef PICOCALC_SD_SPI
+#define PICOCALC_SD_SPI picocalc_gpio_sd
+	picocalc_gpio_sd: picocalc-sd-spi {
+		compatible = "zephyr,spi-bitbang";
+		#address-cells = <1>;
+		#size-cells = <0>;
+		clk-gpios = <&pico_header 18 GPIO_ACTIVE_HIGH>;
+		mosi-gpios = <&pico_header 19 GPIO_ACTIVE_HIGH>;
+		miso-gpios = <&pico_header 16 GPIO_ACTIVE_HIGH>;
+	};
+#endif
+
+#ifndef PICOCALC_LCD_SPI
+#define PICOCALC_LCD_SPI picocalc_gpio_lcd
+	picocalc_gpio_lcd: picocalc-lcd-spi {
+		compatible = "zephyr,spi-bitbang";
+		#address-cells = <1>;
+		#size-cells = <0>;
+		clk-gpios = <&pico_header 10 GPIO_ACTIVE_HIGH>;
+		mosi-gpios = <&pico_header 11 GPIO_ACTIVE_HIGH>;
+	};
+#endif
+};
+
+&PICOCALC_I2C {
+	status = "okay";
+	clock-frequency = <I2C_BITRATE_STANDARD>;
+
+	picocalc_controller: controller@1f {
+		compatible = "clockworkpi,picocalc-controller";
+		reg = <0x1f>;
+	};
+};
+
+&PICOCALC_SD_SPI {
+	status = "okay";
+	cs-gpios = <&pico_header 17 GPIO_ACTIVE_LOW>;
+
+	picocalc_sdhc: sdhc@0 {
+		compatible = "zephyr,sdhc-spi-slot";
+		reg = <0>;
+		spi-max-frequency = <8000000>;
+		cd-gpios = <&pico_header 22 GPIO_ACTIVE_LOW>;
+
+		picocalc_sd: sdcard {
+			compatible = "zephyr,sdmmc-disk";
+			disk-name = "SD";
+		};
+	};
+};
+
+/ {
+	aliases {
+		sdhc0 = &picocalc_sdhc;
+	};
+};
+
+&PICOCALC_LCD_SPI {
+	status = "okay";
+	cs-gpios = <&pico_header 13 GPIO_ACTIVE_LOW>;
+};
+
+/ {
+	picocalc_dbi: mipi-dbi {
+		compatible = "zephyr,mipi-dbi-spi";
+		spi-dev = <&PICOCALC_LCD_SPI>;
+		dc-gpios = <&pico_header 14 GPIO_ACTIVE_HIGH>;
+		reset-gpios = <&pico_header 15 GPIO_ACTIVE_LOW>;
+		#address-cells = <1>;
+		#size-cells = <0>;
+		write-only;
+	};
+};

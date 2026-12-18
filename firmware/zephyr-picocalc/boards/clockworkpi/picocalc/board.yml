@@ -1,0 +1,6 @@
+board:
+  name: picocalc
+  full_name: ClockworkPi PicoCalc V2.0 companion MCU
+  vendor: clockworkpi
+  socs:
+    - name: stm32f103x8

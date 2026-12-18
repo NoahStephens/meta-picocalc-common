@@ -1,0 +1,6 @@
+board:
+  name: luckfox_lyra
+  full_name: Luckfox Lyra RK3506G2 M0 (luckfox_lyra)
+  vendor: luckfox
+  socs:
+    - name: rk3506_m0

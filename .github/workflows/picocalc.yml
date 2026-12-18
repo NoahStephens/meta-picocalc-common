@@ -1,0 +1,127 @@
+name: PicoCalc Lyra builds
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Build selection
+        type: choice
+        options: [all, firmware]
+        default: all
+        required: true
+      cold_cache:
+        description: Skip restoring Yocto shared state
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: picocalc-${{ github.ref }}-${{ inputs.target }}
+  cancel-in-progress: false
+
+jobs:
+  firmware:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: meta-picocalc
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: zephyrproject-rtos/action-zephyr-setup@0730177bc65c3964b56af3574230381f6a783a40
+        with:
+          app-path: meta-picocalc
+          toolchains: arm-zephyr-eabi
+          sdk-version: 1.0.1
+          west-version: 1.5.0
+          west-update-flags: --narrow --fetch-opt=--depth=1
+      - name: Build and verify both processors
+        working-directory: meta-picocalc
+        env:
+          ZEPHYR_BASE: ${{ github.workspace }}/zephyr
+          ZEPHYR_SDK_INSTALL_DIR: ${{ github.workspace }}/zephyr-sdk
+        run: |
+          ./build-picocalc-lyra-image.sh firmware
+          mkdir -p dist
+          cp recipes-bsp/zephyr-firmware/files/{rk3506-m0.elf,picocalc-stm32.bin} dist/
+          cp firmware/zephyr-luckfox-lyra/build/plain/zephyr/zephyr.elf dist/standalone-lyra.elf
+          cp firmware/zephyr-picocalc/build/stm32/zephyr/zephyr.hex dist/picocalc-stm32.hex
+          cd dist
+          sha256sum -- *.elf *.bin *.hex > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zephyr-firmware
+          path: meta-picocalc/dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  yocto:
+    if: inputs.target == 'all'
+    needs: firmware
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      LANG: en_US.UTF-8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: zephyr-firmware
+          path: recipes-bsp/zephyr-firmware/files
+      - name: Verify firmware handoff
+        working-directory: recipes-bsp/zephyr-firmware/files
+        run: sha256sum -c SHA256SUMS
+      - name: Prepare hosted runner for BitBake
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/share/swift /opt/ghc /usr/local/.ghcup
+          sudo docker image prune -af
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y bc build-essential chrpath cpio diffstat \
+            file gawk git iputils-ping libacl1 libegl1 lz4 libsdl2-dev mesa-common-dev \
+            python3-git python3-jinja2 python3-pexpect python3-subunit python3-venv \
+            socat texinfo unzip wget xterm xz-utils zstd locales
+          sudo locale-gen en_US.UTF-8
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          pipx install kas==5.5
+          df -h /
+      - uses: actions/cache/restore@v4
+        if: '!inputs.cold_cache'
+        with:
+          path: build/sstate-cache
+          key: lyra-walnascar-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: lyra-walnascar-
+      - name: Build Linux image
+        timeout-minutes: 325
+        run: ./build-picocalc-lyra-image.sh image
+      - name: Collect SD image and checksums
+        run: |
+          mkdir -p dist
+          cp -L build/tmp/deploy/images/picocalc-lyra/picocalc-lyra-image-picocalc-lyra.rootfs.wic.gz dist/
+          cd dist
+          sha256sum -- *.wic.gz > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yocto-picocalc-lyra
+          path: dist/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: yocto-logs
+          path: |
+            build/tmp/log/cooker/
+            build/tmp/work/**/temp/log.do_*
+          retention-days: 5
+      - uses: actions/cache/save@v4
+        if: '!cancelled()'
+        with:
+          path: build/sstate-cache
+          key: lyra-walnascar-${{ github.run_id }}-${{ github.run_attempt }}

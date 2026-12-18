@@ -1,0 +1,27 @@
+#include <mem.h>
+#include <arm/armv6-m.dtsi>
+
+/ {
+	chosen {
+		zephyr,sram = &tcm;
+	};
+
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		cpu@0 {
+			compatible = "arm,cortex-m0";
+			reg = <0>;
+		};
+	};
+
+	/* Linux maps SRAM at 0xfff88000 to local vector address zero. */
+	tcm: memory@0 {
+		compatible = "mmio-sram";
+		reg = <0 0x4000>;
+	};
+};
+
+&nvic {
+	arm,num-irq-priority-bits = <2>;
+};

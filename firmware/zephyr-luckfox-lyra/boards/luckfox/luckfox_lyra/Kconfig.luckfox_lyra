@@ -1,0 +1,2 @@
+config BOARD_LUCKFOX_LYRA
+	select SOC_RK3506_M0

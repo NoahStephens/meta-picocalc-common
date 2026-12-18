@@ -1,0 +1,15 @@
+header:
+  version: 18
+  includes:
+    - repo: meta-picocalc
+      file: kas-luckfox-lyra-bundle.yaml
+
+repos:
+  lyra-amp:
+  meta-picocalc:
+    url: https://github.com/0xd61/meta-picocalc.git
+    path: layers/lyra-bsp
+    commit: 9140767771ae07695e71effa7ed419a6ebd27643
+
+machine: picocalc-lyra
+target: picocalc-lyra-image

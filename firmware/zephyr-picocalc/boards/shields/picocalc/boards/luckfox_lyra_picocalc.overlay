@@ -1,0 +1,9 @@
+&picocalc_audio { status = "disabled"; };
+&picocalc_psram { status = "disabled"; };
+&picocalc_gpio_i2c { status = "disabled"; };
+&picocalc_controller { status = "disabled"; };
+&picocalc_gpio_sd { status = "disabled"; };
+&picocalc_sdhc { status = "disabled"; };
+&picocalc_sd { status = "disabled"; };
+&picocalc_gpio_lcd { status = "disabled"; };
+&picocalc_dbi { status = "disabled"; };

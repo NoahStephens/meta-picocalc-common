@@ -1,0 +1,50 @@
+Subject: [PATCH] Restrict firmware loads to the mapped TCM window
+Upstream-Status: Inappropriate [PicoCalc memory layout]
+
+--- a/rk3506_rproc.c
++++ b/rk3506_rproc.c
+@@ -301,23 +301,14 @@
+ static void * my_da_to_va(struct rproc * rproc, u64 da, size_t len, bool * is_iomem)
+ {
+   rk3506_mcu_t *  mcu = rproc->priv;
+-  void __iomem * va;
+-
+-  if (da + len <= RK3506_MCU_TCM_SIZE)  // change TCM local addresses
+-  {
+-    va = mcu->tcm_virt + da;  // mapped base + offset
+-  }
+-  else if ((da <= RK3506_MCU_SHMEM_ADDR) && (len <= RK3506_MCU_SHMEM_SIZE))
+-  {
+-    va = mcu->shmem_virt + (da - RK3506_MCU_SHMEM_ADDR);  // mapped base + offset
+-  }
+-  else
+-  {
+-    dev_err(&rproc->dev, "Invalid rproc address: 0x%08X, len=%d", (uint32_t)da, len);
+-    va = NULL;
+-  }
+-
+-  return va;
++
++  /* Only the M0-local SRAM window may contain ELF load segments. */
++  if (da >= RK3506_MCU_TCM_SIZE || len > RK3506_MCU_TCM_SIZE - da)
++    return NULL;
++
++  if (is_iomem)
++    *is_iomem = true;
++  return mcu->tcm_virt + da;
+ }
+ 
+ #endif
+@@ -496,10 +487,10 @@
+ 
+   mcu->tcm_phys = RK3506_MCU_TCM_ADDR;
+   mcu->tcm_virt = ioremap(RK3506_MCU_TCM_ADDR, RK3506_MCU_TCM_SIZE);
+-  if (IS_ERR(mcu->tcm_virt))
++  if (!mcu->tcm_virt)
+   {
+     rproc_free(rproc);
+-    return PTR_ERR(mcu->tcm_virt);
++    return -ENOMEM;
+   }
+   mcu->shmem_virt = ioremap(RK3506_MCU_SHMEM_ADDR, RK3506_MCU_SHMEM_SIZE);
+ 

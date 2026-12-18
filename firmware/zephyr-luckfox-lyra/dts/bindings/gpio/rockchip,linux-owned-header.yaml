@@ -1,0 +1,9 @@
+description: Pico connector signals reserved for Linux, indexed by GP number
+compatible: "rockchip,linux-owned-header"
+include: [base.yaml, gpio-controller.yaml]
+properties:
+  "#gpio-cells":
+    const: 2
+gpio-cells:
+  - pin
+  - flags

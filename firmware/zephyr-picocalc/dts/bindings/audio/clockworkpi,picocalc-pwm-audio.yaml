@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+description: PicoCalc host stereo PWM signals at the Pico connector
+compatible: "clockworkpi,picocalc-pwm-audio"
+include: base.yaml
+
+properties:
+  left-gpios:
+    type: phandle-array
+    required: true
+    description: PWM_L input to U501
+  right-gpios:
+    type: phandle-array
+    required: true
+    description: PWM_R input to U501

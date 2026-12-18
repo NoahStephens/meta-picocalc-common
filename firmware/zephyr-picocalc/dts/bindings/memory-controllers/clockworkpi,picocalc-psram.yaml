@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: Apache-2.0
+description: PicoCalc U301 ESP-PSRAM64H serial memory connector wiring
+compatible: "clockworkpi,picocalc-psram"
+include: base.yaml
+
+properties:
+  size:
+    type: int
+    required: true
+    description: PSRAM capacity in bytes
+  cs-gpios:
+    type: phandle-array
+    required: true
+    description: Active-low RAM_CS
+  clk-gpios:
+    type: phandle-array
+    required: true
+    description: RAM_SCK
+  sio-gpios:
+    type: phandle-array
+    required: true
+    description: SIO0 through SIO3 in order, with MOSI and MISO first

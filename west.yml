@@ -1,0 +1,9 @@
+manifest:
+  projects:
+    - name: zephyr
+      url: https://github.com/zephyrproject-rtos/zephyr
+      revision: af17c0c8aa2a82a0b714a423915ad3610063ee68
+      import:
+        name-allowlist: [cmsis, cmsis_6, hal_stm32, picolibc]
+  self:
+    path: meta-picocalc

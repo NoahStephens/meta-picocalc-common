@@ -1,0 +1,5 @@
+config SOC_RK3506_M0
+	bool
+
+config SOC
+	default "rk3506_m0" if SOC_RK3506_M0

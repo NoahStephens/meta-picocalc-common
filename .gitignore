@@ -1,0 +1,10 @@
+/build/
+/layers/
+/poky/
+/meta-arm/
+/meta-openembedded/
+/meta-rauc/
+/meta-rockchip/
+/recipes-bsp/zephyr-firmware/files/*.elf
+/recipes-bsp/zephyr-firmware/files/*.bin
+/firmware/*/build/

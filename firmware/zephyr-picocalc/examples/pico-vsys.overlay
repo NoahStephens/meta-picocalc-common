@@ -1,0 +1,11 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+
+/* Release SWDIO (PA13) for PICO_EN. This disables both SWD and JTAG. */
+&pinctrl {
+	swj-cfg = "disable";
+};
+
+&pico_vsys {
+	status = "okay";
+	regulator-boot-on;
+};

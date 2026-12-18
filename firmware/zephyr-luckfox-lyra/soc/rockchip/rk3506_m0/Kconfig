@@ -1,0 +1,4 @@
+config SOC_RK3506_M0
+	select ARM
+	select CPU_CORTEX_M0
+	select CPU_CORTEX_M_HAS_SYSTICK

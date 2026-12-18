@@ -1,0 +1,7 @@
+/ {
+	/* Requires the matching Linux reserved-memory entry. */
+	heartbeat_ram: memory@3c00000 {
+		compatible = "mmio-sram";
+		reg = <0x03c00000 0x1000>;
+	};
+};

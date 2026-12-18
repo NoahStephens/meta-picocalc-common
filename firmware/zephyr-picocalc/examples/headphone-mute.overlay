@@ -1,0 +1,11 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#include "pico-vsys.overlay"
+
+/* R507 needs ALDO4 even when no headphones are connected. */
+&audio_supply {
+	regulator-boot-on;
+};
+
+&audio_control {
+	auto-mute;
+};

@@ -1,0 +1,254 @@
+/*
+ * Copyright (c) 2026 Noah Stephens
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/dts-v1/;
+#include <st/f1/stm32f103X8.dtsi>
+#include <st/f1/stm32f103r(8-b)tx-pinctrl.dtsi>
+#include <zephyr/dt-bindings/i2c/i2c.h>
+#include <zephyr/dt-bindings/pwm/pwm.h>
+#include <zephyr/dt-bindings/input/input-event-codes.h>
+#include <zephyr/dt-bindings/input/keymap.h>
+
+/ {
+	model = "ClockworkPi PicoCalc V2.0 companion MCU";
+	compatible = "clockworkpi,picocalc";
+
+	chosen {
+		zephyr,console = &usart1;
+		zephyr,shell-uart = &usart1;
+		zephyr,sram = &sram0;
+		zephyr,flash = &flash0;
+	};
+
+	aliases {
+		led0 = &power_led;
+		fuel-gauge0 = &axp2101_gauge;
+	};
+
+	/* U102 switches IPS to J301 VSYS. PA13 defaults to SWDIO. */
+	pico_vsys: regulator-pico-vsys {
+		compatible = "regulator-fixed";
+		regulator-name = "PICO_VSYS";
+		enable-gpios = <&gpioa 13 GPIO_ACTIVE_HIGH>; /* PICO_EN */
+		status = "disabled";
+	};
+
+	audio_control: audio-control {
+		compatible = "clockworkpi,picocalc-audio-control";
+		/* PA14 is SWCLK until SWJ is disabled. */
+		enable-gpios = <&gpioa 14 GPIO_ACTIVE_HIGH>;
+		detect-gpios = <&gpioc 12 GPIO_ACTIVE_HIGH>;
+		audio-supply = <&audio_supply>;
+		amp-supply = <&pico_vsys>;
+
+		left_speaker: left-speaker { /* U502, J502 */
+			channel = "left";
+		};
+
+		right_speaker: right-speaker { /* U503, J503 */
+			channel = "right";
+		};
+
+		headphone_jack: headphone-jack { /* J501 */
+			channel = "stereo";
+		};
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		power_led: power-led {
+			label = "Power indicator";
+			gpios = <&gpioc 13 GPIO_ACTIVE_LOW>;
+		};
+	};
+
+	backlights: pwm-leds {
+		compatible = "pwm-leds";
+
+		lcd_backlight: lcd-backlight {
+			label = "LCD backlight";
+			pwms = <&pwm1 1 PWM_KHZ(25) PWM_POLARITY_NORMAL>;
+		};
+
+		kbd_backlight: keyboard-backlight {
+			label = "Keyboard backlight";
+			pwms = <&pwm3 3 PWM_KHZ(25) PWM_POLARITY_NORMAL>;
+		};
+	};
+
+	kbd_matrix: kbd-matrix {
+		compatible = "gpio-kbd-matrix";
+		/* V2.0 has no switches on ROW8 and no M78. */
+		row-gpios = <&gpioa 0 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>,
+			    <&gpioa 1 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>,
+			    <&gpioa 2 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>,
+			    <&gpioa 3 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>,
+			    <&gpioa 4 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>,
+			    <&gpioa 5 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>,
+			    <&gpioa 6 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+		col-gpios = <&gpioc 0 GPIO_ACTIVE_LOW>,
+			    <&gpioc 1 GPIO_ACTIVE_LOW>,
+			    <&gpioc 2 GPIO_ACTIVE_LOW>,
+			    <&gpioc 3 GPIO_ACTIVE_LOW>,
+			    <&gpioc 4 GPIO_ACTIVE_LOW>,
+			    <&gpioc 5 GPIO_ACTIVE_LOW>,
+			    <&gpioc 6 GPIO_ACTIVE_LOW>,
+			    <&gpioc 7 GPIO_ACTIVE_LOW>;
+		actual-key-mask = <0x7f 0x7f 0x7f 0x7f 0x7f 0x7f 0x7f 0x3f>;
+	};
+
+	/* Only these four J302 signals reach U201. Directions are host-relative. */
+	pico_header: connector {
+		compatible = "raspberrypi,pico-header";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xffffffff 0xffffffc0>;
+		gpio-map-pass-thru = <0 0x3f>;
+		gpio-map = <6 0 &gpiob 9 0>,  /* SDA */
+			   <7 0 &gpiob 8 0>,  /* SCL */
+			   <8 0 &gpioc 11 0>, /* host TX -> USART3 RX */
+			   <9 0 &gpioc 10 0>; /* host RX <- USART3 TX */
+	};
+};
+
+#include "keyboard.dtsi"
+
+&gpioa {
+	gpio-line-names = "ROW1", "ROW2", "ROW3", "ROW4", "ROW5", "ROW6", "ROW7", "ROW8",
+			  "LCD_BL", "M_UART1_TX", "M_UART1_RX", "M_USB_DM", "M_USB_DP",
+			  "PICO_EN", "PA_EN", "";
+};
+
+&gpiob {
+	gpio-line-names = "KEY1", "KEY2", "KEY3", "KEY4", "KEY5", "KEY6", "KEY7", "KEY8",
+			  "M_I2C1_SCL", "M_I2C1_SDA", "M_I2C2_SCL", "M_I2C2_SDA",
+			  "KEY9", "KEY10", "KEY11", "KEY12";
+};
+
+&gpioc {
+	gpio-line-names = "COL1", "COL2", "COL3", "COL4", "COL5", "COL6", "COL7", "COL8",
+			  "KEY_BL", "PMU_IRQ", "M_UART3_TX", "M_UART3_RX", "HP_DET",
+			  "POWER_LED", "OSC32_IN", "OSC32_OUT";
+};
+
+&clk_hse {
+	clock-frequency = <DT_FREQ_M(8)>;
+	status = "okay";
+};
+
+&pll {
+	mul = <9>;
+	clocks = <&clk_hse>;
+	status = "okay";
+};
+
+&rcc {
+	clocks = <&pll>;
+	clock-frequency = <DT_FREQ_M(72)>;
+	ahb-prescaler = <1>;
+	apb1-prescaler = <2>;
+	apb2-prescaler = <1>;
+};
+
+&timers1 {
+	status = "okay";
+
+	pwm1: pwm {
+		pinctrl-0 = <&tim1_ch1_pwm_out_pa8>;
+		pinctrl-names = "default";
+		status = "okay";
+	};
+};
+
+&timers3 {
+	status = "okay";
+
+	pwm3: pwm {
+		pinctrl-0 = <&tim3_ch3_remap3_pwm_out_pc8>;
+		pinctrl-names = "default";
+		status = "okay";
+	};
+};
+
+/* SW701 SEL2 routes J701 through U701 to the STM32 or the CH340C. */
+zephyr_udc0: &usb {
+	pinctrl-0 = <&usb_dm_pa11 &usb_dp_pa12>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+&usart1 {
+	pinctrl-0 = <&usart1_tx_pa9 &usart1_rx_pa10>;
+	pinctrl-names = "default";
+	current-speed = <115200>;
+	status = "okay";
+};
+
+/* Host-facing bus. Enable only with an I2C target application. */
+pico_i2c1: &i2c1 {
+	pinctrl-0 = <&i2c1_scl_remap1_pb8 &i2c1_sda_remap1_pb9>;
+	pinctrl-names = "default";
+	status = "disabled";
+};
+
+pico_serial1: &usart3 {
+	pinctrl-0 = <&usart3_tx_remap1_pc10 &usart3_rx_remap1_pc11>;
+	pinctrl-names = "default";
+	status = "disabled";
+};
+
+&i2c2 {
+	pinctrl-0 = <&i2c2_scl_pb10 &i2c2_sda_pb11>;
+	pinctrl-names = "default";
+	clock-frequency = <I2C_BITRATE_STANDARD>;
+	status = "okay";
+
+	axp2101: pmic@34 {
+		compatible = "x-powers,axp2101";
+		reg = <0x34>;
+		int-gpios = <&gpioc 9 GPIO_ACTIVE_LOW>;
+
+		axp2101_gauge: fuel-gauge {
+			compatible = "x-powers,axp2101-fuel-gauge";
+		};
+
+		regulators {
+			compatible = "x-powers,axp2101-regulator";
+
+			mcu_3v3: dcdc1 {
+				regulator-always-on;
+				regulator-min-microvolt = <3300000>;
+				regulator-max-microvolt = <3300000>;
+			};
+
+			/* SD_DET is on host GP22, outside the STM32 GPIO map. */
+			sd_supply: aldo1 {
+				regulator-min-microvolt = <3300000>;
+				regulator-max-microvolt = <3300000>;
+				regulator-boot-on;
+			};
+
+			psram_supply: aldo2 {
+				regulator-min-microvolt = <3300000>;
+				regulator-max-microvolt = <3300000>;
+				regulator-boot-on;
+			};
+
+			lcd_supply: aldo3 {
+				regulator-boot-on;
+			};
+
+			audio_supply: aldo4 {};
+
+			lcd_backlight_supply: bldo1 {
+				regulator-boot-on;
+			};
+
+			kbd_backlight_supply: bldo2 {
+				regulator-boot-on;
+			};
+		};
+	};
+};
