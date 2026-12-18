@@ -18,7 +18,7 @@ The standalone Lyra target omits all shared DDR writes.
 
 ## GitHub Actions
 
-Open [PicoCalc Lyra builds](https://github.com/NoahStephens/meta-picocalc/actions/workflows/picocalc.yml)
+Open [PicoCalc Lyra builds](https://github.com/NoahStephens/meta-picocalc-common/actions/workflows/picocalc.yml)
 and select **Run workflow** on master. Choose **all** for firmware and
 a compressed Yocto SD image, or **firmware** for just Zephyr. Cold cache
 skips the Yocto shared-state restore. Runs are manual. Download the artifacts
