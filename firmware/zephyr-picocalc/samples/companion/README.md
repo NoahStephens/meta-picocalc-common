@@ -9,7 +9,7 @@ west build -b picocalc -d build/stm32 samples/companion -- -DZEPHYR_EXTRA_MODULE
 The application enables PICO_VSYS on PA13 and **disables SWD and JTAG**.
 Verify a backup and ROM UART recovery before programming. USART1 at 115200
 reports target registration, PWM settings, gauge readiness and SD rail state.
-A power button press toggles screen and keyboard blanking. Inserting headphones
+A power button press toggles the display, keyboard backlight and D201 power LED together. Linux keeps running. The separate charging indicator D101 remains under PMIC control. Inserting headphones
 mutes the speakers. The PMIC retains its charging limits and protection settings.
 This firmware does not configure cell-specific charge profiles or implement
 the factory firmware's alternate keyboard modes.

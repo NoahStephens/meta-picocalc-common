@@ -78,10 +78,8 @@ static void sample_battery(void)
 	atomic_set(&battery, val.relative_state_of_charge_pct | ((status >> 5) == 1 ? 128 : 0));
 }
 
-static void update_light(const struct led_dt_spec *led, atomic_t *level, int *prev)
+static void update_light(const struct led_dt_spec *led, int value, int *prev)
 {
-	int value = atomic_get(&blanked) ? 0 : atomic_get(level);
-
 	if (value != *prev && device_is_ready(led->dev) &&
 	    !led_set_brightness_dt(led, DIV_ROUND_UP(value * 100, 255))) {
 		*prev = value;
@@ -94,12 +92,21 @@ static void service_loop(void)
 	int64_t next_poll = 0;
 	bool first = true;
 
-	if (gpio_is_ready_dt(&indicator)) {
-		gpio_pin_configure_dt(&indicator, GPIO_OUTPUT_ACTIVE);
-	}
+	int last_indicator = -1;
+	bool has_indicator = gpio_is_ready_dt(&indicator) &&
+			     gpio_pin_configure_dt(&indicator, GPIO_OUTPUT_INACTIVE) == 0;
+
 	while (true) {
-		update_light(&lcd, &lcd_level, &last_lcd);
-		update_light(&keys_light, &keys_level, &last_keys);
+		/* Keep D201 and both backlights in sync without cutting Lyra power. */
+		bool awake = !atomic_get(&blanked);
+
+		if (has_indicator && last_indicator != awake &&
+		    gpio_pin_set_dt(&indicator, awake) == 0) {
+			last_indicator = awake;
+			printk("PicoCalc power LED %s\n", awake ? "on" : "off");
+		}
+		update_light(&lcd, awake ? atomic_get(&lcd_level) : 0, &last_lcd);
+		update_light(&keys_light, awake ? atomic_get(&keys_level) : 0, &last_keys);
 		if (k_uptime_get() >= next_poll) {
 			sample_battery();
 			if (first) {

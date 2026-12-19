@@ -51,6 +51,25 @@ to run both stages. Expected output is under build/tmp/deploy/images/picocalc-ly
 The base image inherits development credentials and SSH from the pinned BSP.
 Change the accounts before connecting to an untrusted network.
 
+## Test the stock Lyra before replacing Linux
+
+With a Lyra RK3506G2 seated in a PicoCalc V2, the Zephyr companion running
+and only one ADB device connected, the stock Buildroot image can run two
+temporary GPIO tests. Use these only with stock pin assignments and free
+GPIO0 lines 2, 3, 4, 6, 7, 10 and 11. The panel test replaces the current
+LCD contents. Neither command changes the boot configuration.
+
+```sh
+adb push scripts/lyra-companion-test.py scripts/lyra-panel-test.py /tmp/
+adb shell python3 /tmp/lyra-companion-test.py 210 70
+adb shell python3 /tmp/lyra-panel-test.py
+```
+
+The optional 0–255 arguments set LCD and keyboard brightness. Omit them for
+read-only register checks. Expect eight vertical color bars with white top
+and bottom edges. The slow row-by-row update checks wiring, not SPI throughput.
+The panel retains the test image until power loss or another display update.
+
 ## Bring-up
 
 Boot the WIC image from the Lyra's own microSD slot.

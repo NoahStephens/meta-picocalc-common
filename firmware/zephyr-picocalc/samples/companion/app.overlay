@@ -4,3 +4,8 @@
 	status = "okay";
 	clock-frequency = <I2C_BITRATE_STANDARD>;
 };
+
+/* The PMIC interrupt is open-drain. Keep it deasserted between events. */
+&axp2101 {
+	int-gpios = <&gpioc 9 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+};

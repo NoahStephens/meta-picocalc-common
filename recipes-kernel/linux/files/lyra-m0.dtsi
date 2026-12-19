@@ -17,3 +17,8 @@
 		reset-names = "h_m0", "m0_jtag", "hresetn_m0_ac";
 	};
 };
+
+/* The inherited UART1 pin group would take SPI1 CS and MOSI from the SD slot. */
+&uart1 {
+	status = "disabled";
+};

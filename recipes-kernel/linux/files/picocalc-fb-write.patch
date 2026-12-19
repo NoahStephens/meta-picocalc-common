@@ -1,0 +1,17 @@
+Subject: [PATCH] picocalc: return framebuffer write length and errors
+Upstream-Status: Inappropriate [PicoCalc BSP driver]
+
+--- a/drivers/staging/picocalc/picocalc_lcd/ili9488_fb.c
++++ b/drivers/staging/picocalc/picocalc_lcd/ili9488_fb.c
+@@ -905,8 +905,9 @@
+ 
+     res = fb_sys_write(info, buf, count, ppos);
+ 
+-    ili9488_mkdirty(info, -1, 0);
+-    return 0;
++    if (res > 0)
++        ili9488_mkdirty(info, -1, 0);
++    return res;
+ }
+ 
+ /* from pxafb.c */
