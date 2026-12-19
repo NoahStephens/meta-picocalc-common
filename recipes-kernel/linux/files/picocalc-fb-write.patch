@@ -1,4 +1,4 @@
-Subject: [PATCH] picocalc: return framebuffer write length and errors
+Subject: [PATCH] picocalc: select framebuffer helpers and propagate write results
 Upstream-Status: Inappropriate [PicoCalc BSP driver]
 
 --- a/drivers/staging/picocalc/picocalc_lcd/ili9488_fb.c
@@ -15,3 +15,16 @@ Upstream-Status: Inappropriate [PicoCalc BSP driver]
  }
  
  /* from pxafb.c */
+--- a/drivers/staging/picocalc/picocalc_lcd/Kconfig
++++ b/drivers/staging/picocalc/picocalc_lcd/Kconfig
+@@ -1,4 +1,10 @@
+ # SPDX-License-Identifier: GPL-2.0
+ config PICOCALC_LCD
+     tristate "Picocalc screen support"
++    depends on FB
++    select FB_SYS_FILLRECT
++    select FB_SYS_COPYAREA
++    select FB_SYS_IMAGEBLIT
++    select FB_SYS_FOPS
++    select FB_DEFERRED_IO
+     help

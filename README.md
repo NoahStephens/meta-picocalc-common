@@ -70,13 +70,57 @@ read-only register checks. Expect eight vertical color bars with white top
 and bottom edges. The slow row-by-row update checks wiring, not SPI throughput.
 The panel retains the test image until power loss or another display update.
 
+### Interactive console and SD test on stock Buildroot
+
+The stock image has no PicoCalc framebuffer or shield MMC device. On the
+RK3506G2 with the V2 shield, use the following commands from a configured
+Zephyr development host with ADB, Python 3, pip and the ARM Zephyr SDK.
+The console uses the 10x16 Droid Sans Mono font from Zephyr's CFB source.
+Set ZEPHYR_BASE and ZEPHYR_SDK_INSTALL_DIR as for the firmware build.
+
+```sh
+adb push scripts/lyra-sd-test.py /tmp/
+adb shell python3 /tmp/lyra-sd-test.py
+./scripts/start-lyra-console.sh
+```
+
+The SD test uses GPIO1 C3, D1, D2, D3 and B2. It initializes SPI mode,
+reads the card capacity, checks the data CRCs and compares two reads of LBA 0.
+It neither mounts nor modifies the card. Only use it with SPI1 and UART1
+unclaimed. Power-cycle the card before changing back to native SD mode.
+
+The console launches a 32×19 character terminal with an extra title row.
+It uses the stock login prompt by default. On a trusted development device
+`--shell` starts a local shell with the ADB user's privileges without login.
+Exit the shell before running the standalone brightness or panel tests.
+By default the files live in /tmp and disappear at reboot.
+
+For persistent login on stock Buildroot, run `./scripts/start-lyra-console.sh --install`
+once and reboot the Lyra. BusyBox init starts /opt/picocalc/lyra-login and
+respawns the login prompt after logout. Check /run/picocalc-console.log.
+To disable it, remove the corresponding line from /etc/inittab and reboot.
+Do not run another panel or keyboard test while this console owns the pins.
+
+The fast pixel transfer routine is specific to GPIO0 v2.2 on this Lyra.
+It requires access to /dev/mem and holds the kernel GPIO line handles while
+writing only MOSI and clock using the GPIO bank's write mask. This is a
+bring-up tool, not a substitute for the hardware SPI display driver in Yocto.
+
 ## Bring-up
 
 Boot the WIC image from the Lyra's own microSD slot.
 The PicoCalc slot is secondary SPI1 storage (mmc1, card detect GPIO1_B2).
-The board powers it via AXP2101 ALDO1. Check `lsblk -f` and `dmesg | grep mmc`
-before using a card. The inherited image uses the second card's first partition
-for the /etc overlay. Use dedicated test media and keep the original cards safe.
+The board powers it via AXP2101 ALDO1. Insert a FAT32 card labeled
+`PICODATA` before boot. The image starts a login on tty1 using the SPI
+framebuffer and I²C keyboard and mounts the card at `/mnt/sdcard`.
+The data card is optional. The system keeps /etc, /root, /var and /home
+on the root filesystem. Boot never formats the card. Verify with
+`findmnt /mnt/sdcard` and unmount before removal with `umount /mnt/sdcard`.
+If inserted after boot, run `mount /mnt/sdcard` as root.
+
+Stock Buildroot lacks the shield SPI MMC driver. Its GPIO diagnostics can
+verify the FAT32 boot sector, but only the Yocto configuration above enables
+a Linux mount through the shield. Use a separate card for the WIC image.
 
 Confirm Linux sees the reserved memory and a
 running remote processor, then check that loops and micros both advance.

@@ -1,0 +1,5 @@
+#!/bin/sh
+# BusyBox init restarts this after logout or a failed companion probe.
+sleep 2
+cd /opt/picocalc || exit 1
+exec python3 -Bu lyra-console.py >/run/picocalc-console.log 2>&1
